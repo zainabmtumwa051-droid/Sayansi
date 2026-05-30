@@ -1,0 +1,466 @@
+Hii ni mfumo kamili wa HTML unaoonyesha Mfumo wa Jua na mpangilio wa sayari kwa mtindo wa 3D.
+```html
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mfumo wa Jua - Sayari Zetu katika 3D</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'Poppins', 'Arial', sans-serif;
+        }
+        
+        /* Kidirisha cha maelezo kwa mtumiaji */
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            border-left: 4px solid #ffaa00;
+            pointer-events: none;
+            font-size: 14px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            font-weight: 500;
+        }
+        
+        .info-panel h1 {
+            margin: 0;
+            font-size: 1.4rem;
+            letter-spacing: 1px;
+        }
+        
+        .info-panel p {
+            margin: 5px 0 0;
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+        
+        .controls-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+            color: #ccc;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-family: monospace;
+            pointer-events: none;
+        }
+        
+        .title-sw {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.5);
+            padding: 5px 12px;
+            border-radius: 20px;
+            color: #ffdd99;
+            font-size: 12px;
+            font-weight: bold;
+            pointer-events: none;
+            font-family: monospace;
+        }
+        
+        @media (max-width: 600px) {
+            .info-panel { top: 10px; left: 10px; padding: 8px 16px; }
+            .info-panel h1 { font-size: 1rem; }
+            .controls-hint { font-size: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="info-panel">
+        <h1>🌌 Mfumo wa Jua | Sayari na Mzunguko 🪐</h1>
+        <p>Jua katikati | Sayari zinazunguka kwenye njia zao | Rangi na ukubwa huwakilisha tofauti</p>
+    </div>
+    <div class="controls-hint">
+        🖱️ Bonyeza na kuvuta: Zungusha mtazamo | 🖱️ Kulia: Panuka/ punguza | ✨ Mtazamo wa 3D
+    </div>
+    <div class="title-sw">
+        ☀️ Jua & Sayari 8 🌍
+    </div>
+
+    <!-- Amilisha majarida ya Three.js na nyongeza -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // --- Anzisha scene, camera, renderers ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x010118); // anga la giza la nyota
+        scene.fog = new THREE.FogExp2(0x010118, 0.0003); // fog kidogo kwa kina
+
+        // Camera: angle ya kuanzia inayoonyesha mfumo vizuri
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 20, 45);
+        camera.lookAt(0, 0, 0);
+
+        // WebGL renderer
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true; // kuwezesha vivuli (Jua litatoa mwanga)
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        // CSS2 renderer kwa maandishi (labels)
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+
+        // --- Vidhibiti vya mzunguko wa mtumiaji ---
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;      // inertia nzuri
+        controls.dampingFactor = 0.05;
+        controls.autoRotate = false;
+        controls.enableZoom = true;
+        controls.enablePan = true;
+        controls.zoomSpeed = 1.2;
+        controls.rotateSpeed = 0.8;
+        controls.target.set(0, 0, 0);
+        
+        // --- Taa ---
+        // Taa ya mazingira kwa mwanga mdogo pande zote
+        const ambientLight = new THREE.AmbientLight(0x222222);
+        scene.add(ambientLight);
+        
+        // Taa kuu kutoka Jua (PointLight) - itawekwa kwenye nafasi ya Jua
+        const sunLight = new THREE.PointLight(0xffaa66, 1.8, 60);
+        sunLight.position.set(0, 0, 0);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        scene.add(sunLight);
+        
+        // Taa ya ziada ya mwelekeo ili kuangazia sayari kutoka juu
+        const fillLight = new THREE.DirectionalLight(0x556688, 0.5);
+        fillLight.position.set(5, 10, 7);
+        scene.add(fillLight);
+        
+        // Taa ndogo ya nyuma kutoa silhouette
+        const backLight = new THREE.PointLight(0x4466cc, 0.3);
+        backLight.position.set(-5, 2, -8);
+        scene.add(backLight);
+        
+        // --- Nyota mandharinyuma (starfield) kwa kutumia particle system ---
+        const starGeometry = new THREE.BufferGeometry();
+        const starCount = 2500;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            // Sambaza katika uwanja mkubwa
+            starPositions[i*3] = (Math.random() - 0.5) * 600;
+            starPositions[i*3+1] = (Math.random() - 0.5) * 300;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 150 - 50;
+        }
+        starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.25, transparent: true, opacity: 0.7 });
+        const stars = new THREE.Points(starGeometry, starMaterial);
+        scene.add(stars);
+        
+        // Kundi la nyota za mbali zinazong'ara kidogo (nyeusi)
+        const starField2Geometry = new THREE.BufferGeometry();
+        const starCount2 = 1200;
+        const starPos2 = new Float32Array(starCount2 * 3);
+        for (let i = 0; i < starCount2; i++) {
+            starPos2[i*3] = (Math.random() - 0.5) * 800;
+            starPos2[i*3+1] = (Math.random() - 0.5) * 400;
+            starPos2[i*3+2] = (Math.random() - 0.5) * 200 - 100;
+        }
+        starField2Geometry.setAttribute('position', new THREE.BufferAttribute(starPos2, 3));
+        const starMaterial2 = new THREE.PointsMaterial({ color: 0xaaccff, size: 0.15 });
+        const stars2 = new THREE.Points(starField2Geometry, starMaterial2);
+        scene.add(stars2);
+        
+        // --- Jua (Sun) kituo cha mfumo ---
+        const sunGeometry = new THREE.SphereGeometry(2.2, 128, 128);
+        const sunMaterial = new THREE.MeshStandardMaterial({
+            color: 0xffaa55,
+            emissive: 0xff4411,
+            emissiveIntensity: 1.2,
+            metalness: 0.1,
+            roughness: 0.4
+        });
+        const sunMesh = new THREE.Mesh(sunGeometry, sunMaterial);
+        sunMesh.castShadow = false;  // Jua lenyewe halitoi kivuli, bali ni chanzo
+        sunMesh.receiveShadow = false;
+        scene.add(sunMesh);
+        
+        // Ongeza "glow" kidogo kwa kutumia sprite au mwanga wa ziada, au tufe nyepesi
+        const sunGlowGeometry = new THREE.SphereGeometry(2.35, 32, 32);
+        const glowMaterial = new THREE.MeshBasicMaterial({
+            color: 0xff8822,
+            transparent: true,
+            opacity: 0.15,
+            side: THREE.BackSide
+        });
+        const sunGlow = new THREE.Mesh(sunGlowGeometry, glowMaterial);
+        scene.add(sunGlow);
+        
+        // Lebo ya Jua (CSS2D)
+        const sunDiv = document.createElement('div');
+        sunDiv.textContent = '☀️ JUA';
+        sunDiv.style.color = '#ffaa33';
+        sunDiv.style.fontSize = '20px';
+        sunDiv.style.fontWeight = 'bold';
+        sunDiv.style.textShadow = '0 0 8px orange';
+        sunDiv.style.background = 'rgba(0,0,0,0.5)';
+        sunDiv.style.padding = '2px 8px';
+        sunDiv.style.borderRadius = '30px';
+        sunDiv.style.border = '1px solid #ffaa44';
+        const sunLabel = new CSS2DObject(sunDiv);
+        sunLabel.position.set(0, 0.2, 0);
+        scene.add(sunLabel);
+        
+        // --- Data za sayari: jina, rangi, radius (kiwango cha kuonekana si halisi), umbali kutoka Jua, kasi ya mzunguko (rad kwa frame approx) ---
+        // Umbali na ukubwa zimechanganuliwa ili kuleta mwonekano mzuri kwenye scene
+        const planetsData = [
+            { name: "🧿 Utaridi", color: 0xbc9a6c, radius: 0.28, distance: 3.8, speed: 0.022, detail: "Sayari ndogo, yaani Mercury" },
+            { name: "🟡 Zuhura", color: 0xe6b856, radius: 0.35, distance: 5.2, speed: 0.015, detail: "Venus, nyota ya asubuhi" },
+            { name: "🌍 Dunia", color: 0x4da6ff, radius: 0.38, distance: 7.0, speed: 0.012, detail: "Nyumbani yetu" },
+            { name: "🔴 Mirihi", color: 0xcc6644, radius: 0.34, distance: 8.8, speed: 0.010, detail: "Mars, sayari nyekundu" },
+            { name: "🟠 Mshtarii", color: 0xd8a27a, radius: 0.85, distance: 12.5, speed: 0.0065, detail: "Jupiter, kubwa" },
+            { name: "🪐 Zohali", color: 0xe8cfb0, radius: 0.75, distance: 15.2, speed: 0.0052, detail: "Saturn, yenye pete" },
+            { name: "💚 Uranusi", color: 0xb0e0e6, radius: 0.62, distance: 18.5, speed: 0.0042, detail: "Uranus, inayolala" },
+            { name: "💙 Neptuni", color: 0x3a6ea5, radius: 0.60, distance: 22.0, speed: 0.0035, detail: "Neptune, upepo mkali" }
+        ];
+        
+        const planets = [];   // Kuhifadhi mesh na angle na umbali na lebo
+        const orbits = [];    // Kwa mistari ya mzunguko
+        
+        // Kila sayari itakuwa na mduara wa njia (orbit line)
+        planetsData.forEach((data, idx) => {
+            // Unda muundo wa sayari
+            const geometry = new THREE.SphereGeometry(data.radius, 64, 64);
+            const material = new THREE.MeshStandardMaterial({
+                color: data.color,
+                roughness: 0.5,
+                metalness: 0.1,
+                emissive: data.name === "☀️ Jua" ? 0x442200 : 0x000000,
+                emissiveIntensity: data.name === "☀️ Jua" ? 0.2 : 0
+            });
+            const planet = new THREE.Mesh(geometry, material);
+            planet.castShadow = true;
+            planet.receiveShadow = false;
+            scene.add(planet);
+            
+            // Ongeza pete maalum kwa Zohali (Saturn)
+            let ring = null;
+            if (data.name === "🪐 Zohali") {
+                const ringGeo = new THREE.TorusGeometry(data.radius * 1.25, 0.2, 32, 100);
+                const ringMat = new THREE.MeshStandardMaterial({ color: 0xcbbf91, emissive: 0x332200, side: THREE.DoubleSide });
+                ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI / 2.2;
+                ring.rotation.z = 0.3;
+                planet.add(ring); // pete inazunguka na sayari
+            }
+            
+            // Lebo ya CSS2D kwa jina la sayari
+            const div = document.createElement('div');
+            div.textContent = `${data.name}`;
+            div.style.color = '#f0f0f0';
+            div.style.fontSize = '14px';
+            div.style.fontWeight = 'bold';
+            div.style.backgroundColor = 'rgba(0,0,0,0.6)';
+            div.style.padding = '2px 8px';
+            div.style.borderRadius = '20px';
+            div.style.borderLeft = `3px solid ${new THREE.Color(data.color).getStyle()}`;
+            div.style.fontFamily = 'sans-serif';
+            div.style.backdropFilter = 'blur(4px)';
+            div.style.pointerEvents = 'none';
+            div.style.whiteSpace = 'nowrap';
+            const label = new CSS2DObject(div);
+            scene.add(label);
+            
+            // Hifadhi data za sayari kwa ajili ya animation
+            planets.push({
+                mesh: planet,
+                label: label,
+                distance: data.distance,
+                speed: data.speed,
+                angle: Math.random() * Math.PI * 2, // anzia pembe tofauti
+                radius: data.radius,
+                name: data.name,
+                ring: ring
+            });
+            
+            // Unda orbit (njia ya duara) - line loop
+            const orbitPoints = [];
+            const segments = 128;
+            const radiusOrbit = data.distance;
+            for (let i = 0; i <= segments; i++) {
+                const angleOrbit = (i / segments) * Math.PI * 2;
+                const x = Math.cos(angleOrbit) * radiusOrbit;
+                const z = Math.sin(angleOrbit) * radiusOrbit;
+                orbitPoints.push(new THREE.Vector3(x, 0, z));
+            }
+            const orbitGeometry = new THREE.BufferGeometry().setFromPoints(orbitPoints);
+            const orbitMaterial = new THREE.LineBasicMaterial({ color: 0x4488aa, transparent: true, opacity: 0.35 });
+            const orbitLine = new THREE.LineLoop(orbitGeometry, orbitMaterial);
+            scene.add(orbitLine);
+            orbits.push(orbitLine);
+        });
+        
+        // Ongeza nyongeza: pete nyepesi za mbali kwa ajili ya mapambo (asteroid belt fake)
+        const asteroidBeltGeometry = new THREE.BufferGeometry();
+        const asteroidCount = 1800;
+        const beltPositions = new Float32Array(asteroidCount * 3);
+        for (let i = 0; i < asteroidCount; i++) {
+            const r = 10 + Math.random() * 1.5;
+            const angleAst = Math.random() * Math.PI * 2;
+            const x = Math.cos(angleAst) * r;
+            const z = Math.sin(angleAst) * r;
+            const y = (Math.random() - 0.5) * 0.8;
+            beltPositions[i*3] = x;
+            beltPositions[i*3+1] = y;
+            beltPositions[i*3+2] = z;
+        }
+        asteroidBeltGeometry.setAttribute('position', new THREE.BufferAttribute(beltPositions, 3));
+        const asteroidMat = new THREE.PointsMaterial({ color: 0xaa9977, size: 0.06 });
+        const asteroidField = new THREE.Points(asteroidBeltGeometry, asteroidMat);
+        scene.add(asteroidField);
+        
+        // --- Ongeza miale ya Jua kidogo (glow effect) kwa kutumia lensflare substitute? Hatutaki utata, badala yake tunaongeza tufe kubwa la mwanga translucent---
+        const sunCorona = new THREE.Mesh(
+            new THREE.SphereGeometry(2.5, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0xff8833, transparent: true, opacity: 0.08, side: THREE.BackSide })
+        );
+        scene.add(sunCorona);
+        
+        // Hili ni tufe la mwanga unaoenea
+        const sunHalo = new THREE.Mesh(
+            new THREE.SphereGeometry(2.9, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0xffaa55, transparent: true, opacity: 0.05 })
+        );
+        scene.add(sunHalo);
+        
+        // --- Kasi za sayari zinaweza kuzidishwa kidogo ili mwendo uonekane, na hivyo kuleta mvuto---
+        // Tunasasisha kwa kila frame
+        
+        // Pia ongeza mwanga unaotoka jua unaoathiri sayari tayari tumeongeza sunLight.
+        
+        // Ongeza "axis helper" isiyo ya lazima lakini kwa mwonekano wa kupendeza, tunaweza kuongeza duara kubwa la anga
+        const gridHelper = new THREE.GridHelper(45, 20, 0x3399ff, 0x224466);
+        gridHelper.position.y = -2.5;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.2;
+        scene.add(gridHelper);
+        
+        // --- Animation loop---
+        let lastTime = performance.now();
+        
+        function animate() {
+            const now = performance.now();
+            let delta = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+            
+            // Kasi ya msingi kwa mwendo (seconds based but tunatumia angle increment constant kwa framerate independent)
+            // Ili kudumisha mwendo laini kwenye frame zote, tunatumia angle nyongeza kulingana na delta na speed
+            // Lakini kwa urahisi na kuweka mwendo unaoendelea vizuri, tunatumia angle increment moja kwa moja kwa kila frame kidogo
+            // Kwa sababu speeds zimepangwa kwa radian kwa frame (~60fps) ilibadilishwa kidogo: tunatumia multiplier ya delta * 30
+            const deltaFactor = delta * 30; // kuleta thabiti
+            
+            planets.forEach(planet => {
+                // Ongeza angle kulingana na kasi na deltaFactor
+                planet.angle += planet.speed * deltaFactor;
+                if (planet.angle > Math.PI * 2) planet.angle -= Math.PI * 2;
+                
+                // Mahesabu ya nafasi mpya
+                const x = Math.cos(planet.angle) * planet.distance;
+                const z = Math.sin(planet.angle) * planet.distance;
+                planet.mesh.position.set(x, 0, z);
+                // Lebo iwe juu kidogo ya sayari
+                planet.label.position.set(x, planet.radius + 0.35, z);
+                
+                // Zungusha sayari yenyewe (rotation around its own axis)
+                planet.mesh.rotation.y += 0.01 * deltaFactor * 2;
+                
+                // Kwa Zohali, kama pete ipo, izungushe pia
+                if (planet.ring) {
+                    planet.ring.rotation.z += 0.008 * deltaFactor;
+                }
+            });
+            
+            // Zungusha Jua yenyewe
+            sunMesh.rotation.y += 0.002;
+            sunGlow.rotation.y += 0.001;
+            sunCorona.rotation.x += 0.0005;
+            sunHalo.rotation.y += 0.0003;
+            
+            // Zungusha uga wa nyota polepole kwa hisia ya harakati
+            stars.rotation.y += 0.0002;
+            stars2.rotation.x += 0.0001;
+            asteroidField.rotation.y += 0.0005;
+            
+            // Sasisha mwangaza: tofauti kidogo ya mwanga wa jua (kwa athari)
+            const time = Date.now() * 0.002;
+            const intensityVar = 1.6 + Math.sin(time) * 0.15;
+            sunLight.intensity = intensityVar;
+            
+            // Sasisha kamera na controls
+            controls.update(); // muhimu kwa damping
+            
+            // Render
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+            
+            requestAnimationFrame(animate);
+        }
+        
+        // Anzisha animation
+        animate();
+        
+        // Kukabiliana na ukubwa wa dirisha
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Console message ya kuvutia
+        console.log('Mfumo wa Jua umeanza! | Sayari zinaonyeshwa kwa 3D');
+        
+        // Ongeza utepe wa mwanga unaozunguka kutoka Jua (optional ray)
+        const lightBeam = new THREE.PointLight(0xffaa66, 0.4);
+        lightBeam.position.set(0, 1, 0);
+        scene.add(lightBeam);
+        
+        // Kidogo cha mwanga wa bluu kwa ajili ya mandhari
+        const fillBlue = new THREE.AmbientLight(0x112233);
+        scene.add(fillBlue);
+        
+        // Ongeza athari ya 'lens flare' kwa kutumia sprite? simple: tufe kubwa la mwanga kwa njia nyingine
+        // Haitoshi lakini inaongeza urembo.
+        
+        // Hatimaye, mwonekano wa jina la sayari kwenye console
+        console.table(planetsData.map(p => p.name));
+    </script>
+</body>
+</html>
+```
